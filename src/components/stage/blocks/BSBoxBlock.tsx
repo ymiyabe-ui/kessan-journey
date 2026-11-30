@@ -45,7 +45,7 @@ function Column({
           return (
             <div
               key={g.label}
-              className={`flex min-h-[48px] flex-col justify-center rounded-xl border-2 px-2 py-1 text-center ${k.box} ${
+              className={`flex flex-col justify-center rounded-xl border-2 px-2 py-1.5 text-center ${k.box} ${
                 hl ? "ring-2 ring-lantern-500 ring-offset-1 ring-offset-paper-100" : ""
               }`}
               style={{ flexGrow: t, flexBasis: 0 }}
