@@ -2,10 +2,11 @@ import type { Stage, StageId } from "@/data/types";
 import { stage1 } from "./stage1";
 import { stage2 } from "./stage2";
 import { stage3 } from "./stage3";
-import { finalComing, stage4Coming, stage5Coming, stage6Coming } from "./coming";
+import { stage4 } from "./stage4";
+import { finalComing, stage5Coming, stage6Coming } from "./coming";
 
 /** 6つの章。進捗率・ロックの判定は、この6章が基準。本編を書いたら stageN で差し替える */
-export const STAGES: Stage[] = [stage1, stage2, stage3, stage4Coming, stage5Coming, stage6Coming];
+export const STAGES: Stage[] = [stage1, stage2, stage3, stage4, stage5Coming, stage6Coming];
 
 export const STAGE_IDS: StageId[] = STAGES.map((s) => s.id);
 

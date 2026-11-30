@@ -69,6 +69,13 @@ export const LAND_SALE = {
 /** 減価償却費（第47期）。第5章の EBITDA、第3章の C/F で使う */
 export const DEPRECIATION_47 = 1100;
 
+/**
+ * 第46期の減価償却費と設備投資（本文には出さない）。第45期末のB/Sを、
+ * 第46期の現金の動きとつじつまが合うように作るために置いている（tests で確かめる）。
+ */
+export const DEPRECIATION_46 = 1050;
+export const CAPEX_46 = 950;
+
 // ───────── 貸借対照表（B/S）。第2章・第3章で使う ─────────
 
 export interface BSFigures {
@@ -96,8 +103,32 @@ export interface BSFigures {
   retainedEarnings: number; // 利益剰余金
 }
 
-/** 第46期末（2期前の決算日）と第47期末（直前期の決算日）。配当はしていない */
-export const KAWASEMI_BS: { 第46期: BSFigures; 第47期: BSFigures } = {
+/**
+ * 第45期末・第46期末・第47期末（直前期の決算日）。配当はしていない。
+ * 第45期末は第4章の3期比較のために足したもの。利益剰余金は 第46期末7,740 − 第46期の純利益686 ＝ 7,054。
+ * 借入は毎年1,000ずつ返しているので 11,000（短期1,200・長期9,800）。現金4,494は、第46期の
+ * 現金の動き（営業＋1,546、設備投資−950、保険−100、返済−1,000 ＝ −504）から逆算した。
+ */
+export const KAWASEMI_BS: { 第45期: BSFigures; 第46期: BSFigures; 第47期: BSFigures } = {
+  第45期: {
+    cash: 4494,
+    receivables: 4500,
+    inventory: 2400,
+    otherCurrentAssets: 300,
+    buildingsMachinery: 7100,
+    land: 3400,
+    insuranceReserve: 1000,
+    otherFixedAssets: 400,
+    payables: 2900,
+    shortTermDebt: 1200,
+    accrued: 900,
+    incomeTaxPayable: 140,
+    otherCurrentLiabilities: 400,
+    longTermDebt: 9800,
+    otherFixedLiabilities: 200,
+    capital: 1000,
+    retainedEarnings: 7054,
+  },
   第46期: {
     cash: 3990,
     receivables: 4700,
@@ -180,3 +211,67 @@ export function bsTotals(b: BSFigures) {
     liabilitiesAndNetAssets: currentLiabilities + fixedLiabilities + netAssets,
   };
 }
+
+// ───────── 買い手の候補「あおさぎ機工」。第4章から ─────────
+
+/**
+ * 隣県〈葦原（あしはら）市〉の、食品工場向けの包装機・充填機の完成品メーカー（すべて架空）。
+ * 部品の切削を外の町工場に頼んできたが、その町工場が後継ぎ難で次々にやめていくので、
+ * 腕のいい職人を工場ごと迎えたい、というのがかわせみ精工に関心を持った理由。
+ * 決算の時期は、かわせみ精工とほぼ同じ。第62期が直前期。
+ *
+ * 筋書き：売上は33億円で、かわせみ精工の約11倍。完成品なので材料の値上がりを売値に乗せられ、
+ * 粗利率は30%で横ばい、営業利益率は5.5%→6.0%。新工場を借入で建てて受注を伸ばしており（増収率10%）、
+ * 稼ぐ力と伸びる力はかわせみ精工より上。ただ倒れにくさ（自己資本比率・流動比率）は、かわせみ精工より薄い。
+ */
+export const AOSAGI = {
+  name: "あおさぎ機工",
+  city: "葦原市",
+  employees: 160,
+};
+
+export const AOSAGI_PERIODS = ["第61期", "第62期"] as const;
+
+export const AOSAGI_PL: Record<(typeof AOSAGI_PERIODS)[number], PLFigures> = {
+  第61期: {
+    sales: 300000,
+    cogs: 210000,
+    sga: 73500,
+    nonOpIncome: 500,
+    nonOpExpense: 2000,
+    extraGain: 0,
+    extraLoss: 0,
+    tax: 4500,
+  },
+  第62期: {
+    sales: 330000,
+    cogs: 231000,
+    sga: 79200,
+    nonOpIncome: 600,
+    nonOpExpense: 2400,
+    extraGain: 0,
+    extraLoss: 0,
+    tax: 5400,
+  },
+};
+
+/** あおさぎ機工 第62期末のB/S。借入金は12億5,000万円（新工場のため） */
+export const AOSAGI_BS_62: BSFigures = {
+  cash: 30000,
+  receivables: 70000,
+  inventory: 45000,
+  otherCurrentAssets: 5000,
+  buildingsMachinery: 100000,
+  land: 35000,
+  insuranceReserve: 5000,
+  otherFixedAssets: 10000,
+  payables: 50000,
+  shortTermDebt: 45000,
+  accrued: 15000,
+  incomeTaxPayable: 3000,
+  otherCurrentLiabilities: 7000,
+  longTermDebt: 80000,
+  otherFixedLiabilities: 4000,
+  capital: 10000,
+  retainedEarnings: 86000,
+};

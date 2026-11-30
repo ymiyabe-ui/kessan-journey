@@ -6,6 +6,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computePL, ratio } from "../src/lib/pl.ts";
 import {
+  AOSAGI_BS_62,
+  AOSAGI_PL,
+  CAPEX_46,
+  DEPRECIATION_46,
   DEPRECIATION_47,
   KAWASEMI_BS,
   KAWASEMI_CF_47,
@@ -14,6 +18,14 @@ import {
   bsTotals,
   sum,
 } from "../src/data/company.ts";
+import {
+  currentRatio,
+  equityRatio,
+  grossMargin,
+  growthRate,
+  operatingMargin,
+  salesGrowth,
+} from "../src/lib/ratios.ts";
 import { TAIYAKI_PL } from "../src/data/stages/stage1/figures.ts";
 
 const pl45 = computePL(KAWASEMI_PL.第45期);
@@ -99,6 +111,90 @@ test("C/F：各行が P/L と B/S の動きから説明できる", () => {
   assert.equal(b1.otherCurrentLiabilities, b0.otherCurrentLiabilities);
   assert.equal(b1.otherFixedLiabilities, b0.otherFixedLiabilities);
   assert.equal(b1.capital, b0.capital);
+});
+
+// ───────── 第4章：第45期末のB/S・あおさぎ機工・指標 ─────────
+
+test("B/S：第45期末も左右がそろい、利益剰余金が第46期末につながる", () => {
+  const b45 = KAWASEMI_BS.第45期;
+  const t = bsTotals(b45);
+  assert.equal(t.assets, t.liabilitiesAndNetAssets);
+  assert.deepEqual([t.assets, t.liabilities, t.netAssets], [23594, 15540, 8054]);
+  assert.equal(b45.retainedEarnings, 7054);
+  assert.equal(KAWASEMI_BS.第46期.retainedEarnings, b45.retainedEarnings + pl46.net);
+  // 借入は毎年1,000ずつ返している：11,000 → 10,000 → 9,000
+  const debt = [b45, KAWASEMI_BS.第46期, KAWASEMI_BS.第47期].map((b) => b.shortTermDebt + b.longTermDebt);
+  assert.deepEqual(debt, [11000, 10000, 9000]);
+});
+
+test("C/F：第46期の現金の動きも、B/Sの動きから説明できる（本文には出さない）", () => {
+  const b0 = KAWASEMI_BS.第45期;
+  const b1 = KAWASEMI_BS.第46期;
+  const operating =
+    pl46.pretax +
+    DEPRECIATION_46 -
+    (b1.receivables - b0.receivables) -
+    (b1.inventory - b0.inventory) +
+    (b1.payables - b0.payables) -
+    (b0.incomeTaxPayable + pl46.tax - b1.incomeTaxPayable);
+  assert.equal(b1.buildingsMachinery, b0.buildingsMachinery + CAPEX_46 - DEPRECIATION_46);
+  assert.equal(b1.land, b0.land);
+  const investing = -CAPEX_46 - (b1.insuranceReserve - b0.insuranceReserve);
+  const financing = b1.shortTermDebt + b1.longTermDebt - (b0.shortTermDebt + b0.longTermDebt);
+  assert.equal(operating, 1546);
+  assert.equal(operating + investing + financing, b1.cash - b0.cash);
+  for (const k of ["otherCurrentAssets", "otherFixedAssets", "accrued", "otherCurrentLiabilities", "otherFixedLiabilities", "capital"] as const) {
+    assert.equal(b1[k], b0[k], `${k} は動かしていない`);
+  }
+});
+
+test("あおさぎ機工：P/Lの各段・税・B/Sの左右", () => {
+  const a61 = computePL(AOSAGI_PL.第61期);
+  const a62 = computePL(AOSAGI_PL.第62期);
+  assert.deepEqual([a61.gross, a61.operating, a61.ordinary, a61.net], [90000, 16500, 15000, 10500]);
+  assert.deepEqual([a62.gross, a62.operating, a62.ordinary, a62.net], [99000, 19800, 18000, 12600]);
+  for (const p of [a61, a62]) assert.equal(p.tax, Math.round(p.pretax * 0.3));
+  const t = bsTotals(AOSAGI_BS_62);
+  assert.equal(t.assets, t.liabilitiesAndNetAssets);
+  assert.deepEqual([t.assets, t.currentAssets, t.currentLiabilities, t.liabilities, t.netAssets], [300000, 150000, 120000, 204000, 96000]);
+  assert.equal(AOSAGI_BS_62.shortTermDebt + AOSAGI_BS_62.longTermDebt, 125000);
+});
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+test("指標：かわせみ精工の3期（本文に書いた数字と一致する）", () => {
+  const pls = [KAWASEMI_PL.第45期, KAWASEMI_PL.第46期, KAWASEMI_PL.第47期];
+  const bss = [KAWASEMI_BS.第45期, KAWASEMI_BS.第46期, KAWASEMI_BS.第47期];
+  assert.deepEqual(pls.map(grossMargin).map(r1), [27, 26, 25]);
+  assert.deepEqual(pls.map(operatingMargin).map(r1), [4.4, 4.2, 4]);
+  assert.deepEqual(bss.map(equityRatio).map(r1), [34.1, 37.4, 41.7]);
+  assert.deepEqual(bss.map(currentRatio).map(Math.round), [211, 203, 202]);
+  assert.deepEqual([salesGrowth(pls[0], pls[1]), salesGrowth(pls[1], pls[2])].map(r1), [5.6, 5.3]);
+  assert.deepEqual([growthRate(pl45.operating, pl46.operating), growthRate(pl46.operating, pl47.operating)].map(r1), [1.7, -0.8]);
+  // どの期も流動比率は200%を超え、自己資本比率は年々上がる（本文の主張）
+  for (const b of bss) assert.ok(currentRatio(b) > 200);
+  assert.ok(equityRatio(bss[0]) < equityRatio(bss[1]) && equityRatio(bss[1]) < equityRatio(bss[2]));
+});
+
+test("指標：あおさぎ機工は、稼ぐ力と伸びる力は上、倒れにくさは薄い", () => {
+  const a61 = AOSAGI_PL.第61期;
+  const a62 = AOSAGI_PL.第62期;
+  assert.deepEqual([grossMargin(a61), grossMargin(a62)].map(r1), [30, 30]);
+  assert.deepEqual([operatingMargin(a61), operatingMargin(a62)].map(r1), [5.5, 6]);
+  assert.equal(r1(equityRatio(AOSAGI_BS_62)), 32);
+  assert.equal(r1(currentRatio(AOSAGI_BS_62)), 125);
+  assert.equal(r1(salesGrowth(a61, a62)), 10);
+  const k47 = KAWASEMI_PL.第47期;
+  const kb = KAWASEMI_BS.第47期;
+  assert.ok(operatingMargin(a62) > operatingMargin(k47));
+  assert.ok(salesGrowth(a61, a62) > salesGrowth(KAWASEMI_PL.第46期, k47));
+  assert.ok(equityRatio(AOSAGI_BS_62) < equityRatio(kb));
+  assert.ok(currentRatio(AOSAGI_BS_62) < currentRatio(kb) && currentRatio(AOSAGI_BS_62) > 100);
+  // 借入が純資産より多い（本文の主張）
+  assert.ok(AOSAGI_BS_62.shortTermDebt + AOSAGI_BS_62.longTermDebt > bsTotals(AOSAGI_BS_62).netAssets);
+  // 営業利益だけで、かわせみ精工の売上の半分を超える（物語の台詞）
+  assert.ok(computePL(a62).operating > k47.sales / 2);
+  assert.equal(Math.round(a62.sales / k47.sales), 11);
 });
 
 test("第1章のたとえ（たい焼き屋）も、各段が合う", () => {

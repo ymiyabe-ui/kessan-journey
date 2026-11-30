@@ -11,6 +11,7 @@ import { ChainBlock } from "./ChainBlock";
 import { DrillBlock } from "./DrillBlock";
 import { PeriodsBlock } from "./PeriodsBlock";
 import { PLStairsBlock } from "./PLStairsBlock";
+import { RatiosBlock } from "./RatiosBlock";
 import { ClashBlock } from "./ClashBlock";
 import { CompareBlock } from "./CompareBlock";
 import { ForcesBlock } from "./ForcesBlock";
@@ -91,6 +92,18 @@ export function BlockRenderer({ block }: { block: Block }) {
             columns={block.columns}
             figures={block.figures}
             rows={block.rows}
+            caption={block.caption}
+          />
+        </Reveal>
+      );
+    case "ratios":
+      return (
+        <Reveal>
+          <RatiosBlock
+            title={block.title}
+            columns={block.columns}
+            rows={block.rows}
+            trend={block.trend}
             caption={block.caption}
           />
         </Reveal>

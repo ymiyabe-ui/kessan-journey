@@ -167,8 +167,31 @@ export interface BridgeStep {
   tag?: string;
 }
 
+/** 指標の表の1行。値は figures.ts で company.ts から計算して入れる（null は「—」） */
+export interface RatioRow {
+  label: string;
+  /** 見出しの下に小さく出す式（「営業利益 ÷ 売上高」など） */
+  formula?: string;
+  values: (number | null)[];
+  /** 値の単位。"%" は小数1桁、"万円" は3桁カンマ（既定 "%"） */
+  unit?: "%" | "万円";
+  /** 上がるのが良いか、下がるのが良いか。矢印の色を良し悪しで出し分ける（なしは中立） */
+  better?: "up" | "down";
+  strong?: boolean;
+}
+
 export type Block =
   | { type: "p"; text: string }
+  | {
+      type: "ratios";
+      title?: string;
+      /** 列の見出し（期、または会社） */
+      columns: string[];
+      rows: RatioRow[];
+      /** 右端に、値のある最初の列から最後の列への動きの矢印を出す（期を並べるとき） */
+      trend?: boolean;
+      caption?: string;
+    }
   | {
       type: "bridge";
       title?: string;

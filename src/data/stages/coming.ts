@@ -14,20 +14,6 @@ function coming(s: Omit<Stage, "status" | "scenes" | "clear" | "termKeys">): Sta
   return { ...s, status: "coming", scenes: [], clear: placeholderClear, termKeys: [] };
 }
 
-export const stage4Coming = coming({
-  id: 4,
-  title: "会社の健康診断",
-  subtitle: "収益性・安全性・成長性",
-  theme: "経営分析の指標",
-  icon: "🩺",
-  accent: "#ff8c7c",
-  blurb:
-    "粗利率はなぜ下がったのか。借入に耐える体力はあるか。かわせみ精工の3期を、代表的な指標で健康診断し、買い手候補の会社とも見比べます。",
-  goals: ["収益性・安全性・成長性の代表的な指標を計算し、意味が言える", "3期の並びから、会社の変化を読める"],
-  minutes: 25,
-  termPreview: ["粗利率", "営業利益率", "自己資本比率", "流動比率", "増収率"],
-});
-
 export const stage5Coming = coming({
   id: 5,
   title: "M&Aの目で読み直す",

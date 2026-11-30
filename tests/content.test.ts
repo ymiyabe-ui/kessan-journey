@@ -284,3 +284,117 @@ test("第3章：本文・実践・用語集の数字が、計算と一致する"
   assert.ok(gl.includes(`投資CFは−${fmt3(-INVESTING_CF)}万円`));
   assert.ok(gl.includes(`財務CFは−${fmt3(-FINANCING_CF)}万円`));
 });
+
+// ───────── 第4章 ─────────
+import {
+  AOSAGI_RATIOS,
+  COMPARE_ROWS,
+  CURRENT_RATIOS,
+  EQUITY_RATIOS,
+  GROSS_GAP_47,
+  OPERATING_MARGINS,
+  QUIZ_A,
+  QUIZ_B,
+  QUIZ_CR,
+  SALES_GROWTH_47,
+  SAFETY_ROWS,
+  GROWTH_ROWS,
+} from "../src/data/stages/stage4/figures.ts";
+import { AOSAGI_BS_62, AOSAGI_PL } from "../src/data/company.ts";
+import type { ExplainScene } from "../src/data/types.ts";
+
+const p1 = (n: number) => `${n.toFixed(1)}%`;
+const p0 = (n: number) => `${Math.round(n)}%`;
+
+test("第4章：本文・実践・まとめ・用語集の数字が、計算と一致する", () => {
+  const st4 = ready.find((s) => s.id === 4) as Stage;
+  const all = strings(st4).map((x) => x.s).join(" / ");
+  const [a, b, c] = KAWASEMI_PL_LIST.map(computePL);
+  const a62 = computePL(AOSAGI_PL.第62期);
+  for (const s of [
+    "27% → 26% → 25%",
+    OPERATING_MARGINS.map(p1).join(" → "), // 4.4% → 4.2% → 4.0%
+    EQUITY_RATIOS.map(p1).join(" → "), // 34.1% → 37.4% → 41.7%
+    CURRENT_RATIOS.map(p0).join(" → "), // 211% → 203% → 202%
+    `**${fmt(GROSS_GAP_47)}万円**`, // 600万円
+    `${fmt(GROSS_GAP_47)}万円分`, // 実践の読み
+    `**${p1(SALES_GROWTH_47)}**`, // 5.3%
+    `${formatManYen(a62.sales)}`, // 33億円
+    "12億5,000万円",
+    "9億6,000万円",
+    "約11倍",
+    `営業利益率${p1(AOSAGI_RATIOS.operatingMargin)}`, // 6.0%
+    `増収率${p1(AOSAGI_RATIOS.salesGrowth)}`, // 10.0%
+    `${fmt(a.operating)}万円 → ${fmt(b.operating)}万円 → ${fmt(c.operating)}万円`, // 実践のメモ
+    "27%から25%", // 実践の答え・まとめ
+    `${p1(EQUITY_RATIOS[0])}から${p1(EQUITY_RATIOS[2])}`, // まとめ
+    `営業利益率${p1(OPERATING_MARGINS[2])}`, // 実践の選択肢
+    `粗利率${p0(AOSAGI_RATIOS.grossMargin)}`, // 実践のメモ（30%）
+  ]) {
+    assert.ok(all.includes(s), `第4章の本文に ${s} がない`);
+  }
+  // 「2ポイント」：粗利率 27% → 25%
+  assert.equal(Math.round(computePL(KAWASEMI_PL_LIST[0]).gross / KAWASEMI_PL_LIST[0].sales * 100) - Math.round(c.gross / c.sales * 100), 2);
+  assert.ok(all.includes("2ポイント"));
+  // 600万円は営業利益の「半分」
+  assert.equal(GROSS_GAP_47 * 2, c.operating);
+  // 「売上は毎年5%あまり」
+  assert.ok(SALES_GROWTH_47 >= 5 && SALES_GROWTH_47 < 6);
+
+  const gl = strings(GLOSSARY).map((x) => x.s).join(" / ");
+  for (const s of [
+    EQUITY_RATIOS.map(p1).join(" → "),
+    CURRENT_RATIOS.map(p0).join(" → "),
+    OPERATING_MARGINS.map(p1).join(" → "),
+    "27% → 26% → 25%",
+    `${fmt(GROSS_GAP_47)}万円`,
+    `あおさぎ機工は${p1(AOSAGI_RATIOS.operatingMargin)}`,
+    `あおさぎ機工は${p1(AOSAGI_RATIOS.equityRatio)}`,
+    `あおさぎ機工は${p0(AOSAGI_RATIOS.currentRatio)}`,
+    `あおさぎ機工は${p1(AOSAGI_RATIOS.salesGrowth)}`,
+    "5.6%・5.3%",
+  ]) {
+    assert.ok(gl.includes(s), `用語集（第4章）に ${s} がない`);
+  }
+});
+
+test("第4章：指標の表と計算ドリルの答えが、company.ts から出した値と一致する", () => {
+  assert.equal(GROSS_GAP_47, 600);
+  assert.equal(Math.round(SALES_GROWTH_47 * 10) / 10, 5.3);
+  assert.equal(Math.round(EQUITY_RATIOS[2] * 10) / 10, 41.7);
+  // 2社の表：かわせみ精工の列と、あおさぎ機工の列
+  const byLabel = Object.fromEntries(COMPARE_ROWS.map((r) => [r.label, r.values]));
+  assert.deepEqual(byLabel["自己資本比率"]!.map((v) => Math.round(v! * 10) / 10), [41.7, 32]);
+  assert.deepEqual(byLabel["流動比率"]!.map((v) => Math.round(v!)), [202, 125]);
+  assert.equal(byLabel["売上高（万円）"]![1], AOSAGI_PL.第62期.sales);
+  // 表の行は、値の数が列の数とそろう
+  const st4 = ready.find((s) => s.id === 4) as Stage;
+  let n = 0;
+  for (const sc of st4.scenes.filter((s): s is ExplainScene => s.kind === "explain")) {
+    for (const blk of sc.blocks) {
+      if (blk.type !== "ratios") continue;
+      n++;
+      for (const r of blk.rows) assert.equal(r.values.length, blk.columns.length, `${sc.id}：${r.label} の値の数`);
+    }
+  }
+  assert.equal(n, 3, "指標の表は3つ");
+  assert.equal(SAFETY_ROWS.length + GROWTH_ROWS.length, 7);
+  assert.ok(AOSAGI_BS_62.capital > 0);
+});
+
+test("第4章のクイズ：数字が正解の選択肢と一致する", () => {
+  const st4 = ready.find((s) => s.id === 4) as Stage;
+  const quiz = st4.scenes.find((s): s is QuizScene => s.kind === "quiz")!;
+  const q1 = quiz.questions.find((q) => q.id === "q1")!;
+  const ma = (QUIZ_A.operating / QUIZ_A.sales) * 100;
+  const mb = (QUIZ_B.operating / QUIZ_B.sales) * 100;
+  assert.ok(ma > mb);
+  assert.ok(q1.options[q1.answer].text.includes(`${p0(ma)}`));
+  assert.ok(q1.scenario!.includes(`売上高 ${formatManYen(QUIZ_A.sales)}・営業利益 ${formatManYen(QUIZ_A.operating)}`));
+  assert.ok(q1.scenario!.includes(`売上高 ${formatManYen(QUIZ_B.sales)}・営業利益 ${formatManYen(QUIZ_B.operating)}`));
+  assert.ok(q1.options.some((o) => o.feedback.includes(p0(mb))));
+  const q2 = quiz.questions.find((q) => q.id === "q2")!;
+  const cr = (QUIZ_CR.currentAssets / QUIZ_CR.currentLiabilities) * 100;
+  assert.ok(q2.options[q2.answer].text.startsWith(p0(cr)));
+  assert.ok(q2.scenario!.includes(`流動資産 ${fmt(QUIZ_CR.currentAssets)}万円、流動負債 ${fmt(QUIZ_CR.currentLiabilities)}万円`));
+});
