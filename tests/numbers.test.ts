@@ -197,6 +197,74 @@ test("指標：あおさぎ機工は、稼ぐ力と伸びる力は上、倒れ�
   assert.equal(Math.round(a62.sales / k47.sales), 11);
 });
 
+// ───────── 第5章：M&Aの目で読み直す ─────────
+import {
+  GUARANTEED_DEBT_47,
+  NORMALIZATION_47,
+  RETIREMENT_OBLIGATION_47,
+  SGA_47,
+} from "../src/data/company.ts";
+import {
+  ADJUSTED_BS_BOX,
+  ALL_ADDBACK,
+  EBITDA_BOOK,
+  EBITDA_NORMAL,
+  EQUITY_RATIO_ADJUSTED,
+  NORMAL_BRIDGE,
+  NORMAL_OPERATING,
+  OP_MARGIN_NORMAL,
+  PAN_NORMAL,
+  PAN_OPERATING_LOW,
+  SGA_AFTER,
+  SGA_ROWS,
+  QUIZ_N_ANSWER,
+} from "../src/data/stages/stage5/figures.ts";
+
+test("第5章：販管費の内訳の合計が P/L と一致し、社長の経費は内数に収まる", () => {
+  assert.equal(sum(SGA_47), KAWASEMI_PL.第47期.sga);
+  assert.ok(NORMALIZATION_47.ownerCar < SGA_47.vehicle);
+  assert.ok(NORMALIZATION_47.ownerEntertainment < SGA_47.entertainment);
+  assert.ok(NORMALIZATION_47.successorPay < SGA_47.officerPay);
+});
+
+test("第5章：正常収益力の橋は、税引前1,800から営業利益1,200を通って1,900に届く", () => {
+  const s = NORMAL_BRIDGE.steps;
+  assert.equal(NORMAL_BRIDGE.start.value, pl47.pretax);
+  // 一度きりと本業の外を外すと、営業利益に戻る
+  assert.equal(NORMAL_BRIDGE.start.value + s[0].value + s[1].value, pl47.operating);
+  assert.equal(-s[0].value, LAND_SALE.gain);
+  const end = s.reduce((a, x) => a + x.value, NORMAL_BRIDGE.start.value);
+  assert.equal(end, NORMAL_OPERATING);
+  assert.equal(NORMAL_OPERATING, 1900);
+  // 販管費の2列の表とも一致する（買い手のもとの販管費5,600 → 営業利益1,900）
+  assert.equal(SGA_AFTER, 5600);
+  assert.equal(pl47.gross - SGA_AFTER, NORMAL_OPERATING);
+  const opRow = SGA_ROWS.find((r) => r.label === "営業利益")!;
+  assert.deepEqual(opRow.values, [pl47.operating, NORMAL_OPERATING]);
+  const totalRow = SGA_ROWS.find((r) => r.label === "販管費の合計")!;
+  const items = SGA_ROWS.filter((r) => r !== opRow && r !== totalRow);
+  for (const col of [0, 1]) {
+    assert.equal(items.reduce((a, r) => a + (r.values[col] as number), 0), totalRow.values[col], `販管費の表の列${col}`);
+  }
+  assert.equal(Math.round(OP_MARGIN_NORMAL * 10) / 10, 6.3);
+});
+
+test("第5章：EBITDA・簿外債務・個人保証・実践とクイズの数字", () => {
+  assert.equal(EBITDA_BOOK, 2300);
+  assert.equal(EBITDA_NORMAL, 3000);
+  assert.equal(EBITDA_NORMAL / pl47.sales, 0.1);
+  assert.equal(RETIREMENT_OBLIGATION_47, 2000);
+  assert.equal(Math.round(EQUITY_RATIO_ADJUSTED * 10) / 10, 33.3);
+  assert.equal(GUARANTEED_DEBT_47, 9000);
+  const g = (gs: { items: { value: number }[] }[]) => gs.reduce((a, x) => a + x.items.reduce((y, i) => y + i.value, 0), 0);
+  assert.equal(g(ADJUSTED_BS_BOX.left), g(ADJUSTED_BS_BOX.right));
+  assert.equal(ALL_ADDBACK, 3250);
+  assert.equal(Math.round((ALL_ADDBACK / pl47.operating) * 10) / 10, 2.7);
+  assert.equal(PAN_OPERATING_LOW, 600);
+  assert.equal(PAN_NORMAL, 500);
+  assert.equal(QUIZ_N_ANSWER, 1600);
+});
+
 test("第1章のたとえ（たい焼き屋）も、各段が合う", () => {
   const t = computePL(TAIYAKI_PL);
   assert.deepEqual([t.gross, t.operating, t.ordinary, t.pretax, t.net], [70, 20, 18, 21, 15]);

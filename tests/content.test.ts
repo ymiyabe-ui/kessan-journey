@@ -382,6 +382,86 @@ test("第4章：指標の表と計算ドリルの答えが、company.ts から�
   assert.ok(AOSAGI_BS_62.capital > 0);
 });
 
+// ───────── 第5章 ─────────
+import {
+  ALL_ADDBACK,
+  EBITDA_BOOK,
+  EBITDA_NORMAL,
+  EQUITY_RATIO_ADJUSTED,
+  EQUITY_RATIO_BOOK,
+  NORMAL_OPERATING,
+  OFFICER_PAY_DIFF,
+  OWNER_EXPENSES,
+  QUIZ_N,
+  QUIZ_N_ANSWER,
+} from "../src/data/stages/stage5/figures.ts";
+import { NORMALIZATION_47, RETIREMENT_OBLIGATION_47, SGA_47 } from "../src/data/company.ts";
+
+test("第5章：本文・実践・まとめ・用語集の数字が、計算と一致する", () => {
+  const st5 = ready.find((s) => s.id === 5) as Stage;
+  const all = strings(st5).map((x) => x.s).join(" / ");
+  const c = computePL(KAWASEMI_PL_LIST[2]);
+  for (const s of [
+    `${fmt(SGA_47.officerPay)}万円`, // 1,800万円
+    `${fmt(NORMALIZATION_47.successorPay)}万円`, // 1,200万円
+    `差の${fmt(OFFICER_PAY_DIFF)}万円`, // 600万円
+    `${fmt(OWNER_EXPENSES)}万円`, // 250万円
+    `**${fmt(NORMAL_OPERATING)}万円**`, // ドリル 1,900万円
+    `**${fmt(EBITDA_NORMAL)}万円**`, // ドリル 3,000万円
+    `${fmt(EBITDA_BOOK)}万円`, // 2,300万円
+    `**${p1(EQUITY_RATIO_ADJUSTED)}**`, // 33.3%
+    `${p1(EQUITY_RATIO_BOOK)}から`, // 41.7%から
+    formatManYen(RETIREMENT_OBLIGATION_47), // 2,000万円
+    `${fmt(ALL_ADDBACK)}万円`, // 3,250万円
+    "2.7倍",
+    "9,000万円",
+    "短期1,200万円・長期7,800万円",
+    "営業利益1,200万円", // まとめ
+    "正常収益力1,900万円", // まとめ
+    "2,300万円から3,000万円", // まとめ
+    `${p1(EQUITY_RATIO_BOOK)}から${p1(EQUITY_RATIO_ADJUSTED)}`, // まとめ 41.7%から33.3%
+    "1,800万円と、ふだん稼ぐ力1,900万円", // まとめの台詞
+  ]) {
+    assert.ok(all.includes(s), `第5章の本文に ${s} がない`);
+  }
+  // 「税引前の利益1,800万円」：まとめの台詞の数字は P/L の税引前利益
+  assert.equal(c.pretax, 1800);
+  // 「売上3億円のちょうど10%」
+  assert.equal(EBITDA_NORMAL * 10, c.sales);
+  // 「8ポイントあまり下がる」
+  assert.ok(EQUITY_RATIO_BOOK - EQUITY_RATIO_ADJUSTED >= 8 && EQUITY_RATIO_BOOK - EQUITY_RATIO_ADJUSTED < 9);
+  assert.ok(all.includes("8ポイントあまり"));
+
+  const gl = strings(GLOSSARY).map((x) => x.s).join(" / ");
+  for (const s of [
+    `正常収益力${fmt(NORMAL_OPERATING)}万円`,
+    `社長の報酬の差${fmt(OFFICER_PAY_DIFF)}万円`,
+    `社長のための経費${fmt(OWNER_EXPENSES)}万円`,
+    `増え分${NORMALIZATION_47.retirementAccrual}万円`,
+    `1,200 ＋ 1,100 ＝ ${fmt(EBITDA_BOOK)}万円`,
+    `1,900 ＋ 1,100 ＝ ${fmt(EBITDA_NORMAL)}万円`,
+    `払う額は${fmt(RETIREMENT_OBLIGATION_47)}万円`,
+    `${p1(EQUITY_RATIO_BOOK)}から${p1(EQUITY_RATIO_ADJUSTED)}`,
+    "1億円から8,000万円",
+    "9,000万円",
+  ]) {
+    assert.ok(gl.includes(s), `用語集（第5章）に ${s} がない`);
+  }
+});
+
+test("第5章のクイズ：1問目の数字が正解の選択肢と一致する", () => {
+  const st5 = ready.find((s) => s.id === 5) as Stage;
+  const quiz = st5.scenes.find((s): s is QuizScene => s.kind === "quiz")!;
+  const q1 = quiz.questions.find((q) => q.id === "q1")!;
+  assert.equal(q1.options[q1.answer].text, `${fmt(QUIZ_N_ANSWER)}万円`);
+  assert.ok(q1.scenario!.includes(`営業利益 ${fmt(QUIZ_N.operating)}万円`));
+  assert.ok(q1.scenario!.includes(`社長の報酬は ${fmt(QUIZ_N.ownerPay)}万円`));
+  // 誤答の選択肢は、正解と重ならない
+  assert.equal(new Set(q1.options.map((o) => o.text)).size, q1.options.length);
+  // 3問の正解の位置がばらけている
+  assert.deepEqual(quiz.questions.map((q) => q.answer), [1, 2, 0]);
+});
+
 test("第4章のクイズ：数字が正解の選択肢と一致する", () => {
   const st4 = ready.find((s) => s.id === 4) as Stage;
   const quiz = st4.scenes.find((s): s is QuizScene => s.kind === "quiz")!;

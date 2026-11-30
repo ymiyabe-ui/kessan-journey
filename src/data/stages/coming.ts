@@ -14,20 +14,6 @@ function coming(s: Omit<Stage, "status" | "scenes" | "clear" | "termKeys">): Sta
   return { ...s, status: "coming", scenes: [], clear: placeholderClear, termKeys: [] };
 }
 
-export const stage5Coming = coming({
-  id: 5,
-  title: "M&Aの目で読み直す",
-  subtitle: "正常収益力と、決算書に載らないもの",
-  theme: "正常収益力・EBITDA・簿外債務",
-  icon: "🔍",
-  accent: "#d6bb7e",
-  blurb:
-    "社長の報酬、私的に使っている車、一度きりの売却益。決算書の利益を「ふだん稼ぐ力」に直し、決算書に載っていない借金や社長の個人保証まで、買い手の目で読み直します。",
-  goals: ["正常収益力の調整（役員報酬・私的な経費・一度きりの損益）ができる", "簿外債務と個人保証が、なぜ大事かを説明できる"],
-  minutes: 25,
-  termPreview: ["正常収益力", "EBITDA", "簿外債務", "個人保証"],
-});
-
 export const stage6Coming = coming({
   id: 6,
   title: "値段をつける",
