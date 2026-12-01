@@ -366,3 +366,48 @@ test("第6章：値段の幅・社長に伝える幅・意向表明・たとえ�
   assert.equal(QUIZ_M_ANSWER, 5500);
   assert.equal(QUIZ_E_ANSWER, 7000);
 });
+
+// ───────── 最終ステージ：買い手に説明する ─────────
+import { BIG_ORDER, DEAL } from "../src/data/company.ts";
+import {
+  ALL_ADDBACK_47,
+  BIG_ORDER_MONTHLY,
+  BIG_ORDER_RECEIVABLES_UP,
+  BIG_ORDER_SALES_UP,
+  BS_ROWS,
+  LOI_BRIDGE,
+  LOI_PREMIUM,
+  LOI_YEARS,
+  LOI_YEARS_1,
+  NET_WITHOUT_LAND,
+} from "../src/data/stages/final/figures.ts";
+
+test("最終：意向表明1億3,000万円は、時価純資産1億500万円 ＋ ふだんの税引後の利益の約2.1年分", () => {
+  assert.equal(DEAL.loiPrice, 13000);
+  assert.equal(LOI_PRICE, DEAL.loiPrice); // 第6章の意向表明も company.ts から読む
+  assert.equal(LOI_PREMIUM, DEAL.loiPrice - MARKET_NET_ASSETS);
+  assert.equal(LOI_PREMIUM, 2500);
+  assert.equal(LOI_YEARS_1, 2.1);
+  assert.ok(Math.abs(LOI_YEARS - LOI_YEARS_1) < 0.05);
+  assert.equal(end6(LOI_BRIDGE), DEAL.loiPrice);
+  // 2.1年は、物語の年買法の幅（2〜4年）の中で、参考資料の「通常1年〜3年」の中
+  assert.ok(LOI_YEARS >= VALUATION_47.goodwillYears[0] && LOI_YEARS <= VALUATION_47.goodwillYears[1]);
+  assert.ok(LOI_YEARS >= 1 && LOI_YEARS <= 3);
+});
+
+test("最終：大口の注文の売掛金・土地を売らなかったときの純利益・全部足し戻した利益・B/Sの3期末", () => {
+  assert.equal(BIG_ORDER_SALES_UP, 6000);
+  assert.equal(BIG_ORDER_MONTHLY, 500);
+  assert.equal(BIG_ORDER_RECEIVABLES_UP, 1000);
+  // 第2章：売掛金は売上の2か月分。大口の注文の入金までの月数とそろう
+  const b = KAWASEMI_BS.第47期;
+  assert.equal(Math.round((b.receivables / KAWASEMI_PL.第47期.sales) * 12), BIG_ORDER.collectionMonths);
+  // 土地を売らなければ、税引前は経常利益1,000 → 税金3割を引いて700
+  assert.equal(NET_WITHOUT_LAND, 700);
+  // 売却益800にも税金3割がかかっていたので、純利益の差は560（800 そのものではない）
+  assert.equal(computePL(KAWASEMI_PL.第47期).net - NET_WITHOUT_LAND, LAND_SALE.gain * (1 - VALUATION_47.taxRate));
+  // 社長の報酬と社長のための経費を全部足し戻すと3,250（後任の報酬が入っていない）
+  assert.equal(ALL_ADDBACK_47, 3250);
+  assert.deepEqual(BS_ROWS[0].values, [8054, 8740, 10000]);
+  assert.deepEqual(BS_ROWS[1].values, [11000, 10000, 9000]);
+});

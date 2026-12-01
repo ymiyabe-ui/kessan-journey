@@ -568,3 +568,100 @@ test("第6章のクイズ：1・2問目の数字が正解の選択肢と一致�
   for (const q of [q1, q2]) assert.equal(new Set(q.options.map((o) => o.text)).size, q.options.length, `${q.id} の選択肢が重なる`);
   assert.deepEqual(quiz.questions.map((q) => q.answer), [2, 0, 1]);
 });
+
+// ───────── 最終ステージ ─────────
+import { FINAL_STAGE } from "../src/data/stages/index.ts";
+import { SCRIPT_LENGTH, SCRIPT_PARTS } from "../src/data/stages/final/explain-b.ts";
+import {
+  BIG_ORDER_RECEIVABLES_UP,
+  LOI_YEARS_1,
+  NET_WITHOUT_LAND,
+  OPERATING as OPERATING_3,
+} from "../src/data/stages/final/figures.ts";
+import { GROSS_MARGINS } from "../src/data/stages/stage4/figures.ts";
+
+test("最終ステージの形：11場面（物語2・解説5・実践・できあがり・クイズ6問・まとめ）、用語なし、面接の一言", () => {
+  const st = FINAL_STAGE;
+  assert.equal(st.status, "ready");
+  assert.equal(st.final, true);
+  assert.deepEqual(
+    st.scenes.map((s) => s.kind),
+    ["story", "story", "explain", "explain", "explain", "explain", "explain", "choice", "explain", "quiz", "summary"],
+  );
+  assert.deepEqual(st.termKeys, []);
+  assert.deepEqual(st.termPreview, []);
+  const sum = st.scenes.find((s) => s.kind === "summary");
+  assert.ok(sum && sum.kind === "summary" && sum.interview, "最終ステージに「面接で言える一言」がない");
+  const len = sum.interview!.answer.length;
+  assert.ok(len >= 150 && len <= 330, `最終ステージの面接の一言が ${len} 文字`);
+  const quiz = st.scenes.find((s): s is QuizScene => s.kind === "quiz")!;
+  assert.equal(quiz.questions.length, 6);
+});
+
+test("最終ステージの実践：4ステップ81通りの結末の分布（最高1・見栄え1・手の内1・ぶれ54・バラバラ24）", () => {
+  const sc = FINAL_STAGE.scenes.find((s): s is ChoiceScene => s.kind === "choice")!;
+  assert.equal(sc.steps.length, 4);
+  const ids = sc.steps.map((s) => s.options.map((o) => o.id));
+  const combos: string[][] = ids.reduce<string[][]>((acc, opts) => acc.flatMap((a) => opts.map((o) => [...a, o])), [[]]);
+  assert.equal(combos.length, 81);
+  const dist: Record<string, number> = {};
+  for (const c of combos) {
+    const e = pickEnding(sc, c);
+    dist[e.id] = (dist[e.id] ?? 0) + 1;
+  }
+  assert.deepEqual(dist, { great: 1, "linked-show": 1, "linked-open": 1, half: 54, scattered: 24 });
+  // 最高の結末だけが、星の判定（0.66以上）に届く
+  for (const e of sc.endings) assert.equal(e.quality >= 0.66, e.id === "great", `${e.id} の質`);
+  // 2つ目以降は、直前のステップの1つだけを requires に持つ
+  for (const [i, step] of sc.steps.entries()) {
+    if (i === 0) continue;
+    for (const o of step.options) {
+      assert.equal(o.requires?.length, 1, `${o.id} の requires`);
+      assert.ok(sc.steps[i - 1].options.some((p) => p.id === o.requires![0]), `${o.id} の requires が直前のステップにない`);
+    }
+  }
+});
+
+test("最終ステージ：3分の説明は約900字で、本文に手で書いた数字が計算と一致する", () => {
+  assert.equal(SCRIPT_PARTS.length, 5);
+  assert.ok(SCRIPT_LENGTH >= 800 && SCRIPT_LENGTH <= 1000, `3分の説明が ${SCRIPT_LENGTH} 文字`);
+  const all = strings(FINAL_STAGE).map((x) => x.s).join(" / ");
+  const [g45, g46, g47] = GROSS_MARGINS.map((g) => `${Math.round(g)}%`);
+  for (const s of [
+    `${g45} → ${g46} → ${g47}`, // 粗利率の並び（Q2）
+    `${g45}から${g47}`, // 粗利率（3分の説明・クイズ）
+    `${g45}のままなら`,
+    `約${LOI_YEARS_1}年分`, // 2.1年
+    "通常1年〜3年", // 第6章の参考資料
+    "1分300字ほど",
+    "約900字",
+    "Q1「", "Q2「", "Q3「", "Q4「", "Q5「", "Q6「", // 役員会の6つの質問
+    "1億3,000万円は、高くないですか", // Q6 の見出し
+    "社員18名",
+  ]) {
+    assert.ok(all.includes(s), `最終ステージの本文に ${s} がない`);
+  }
+  // 「1,200万円前後で横ばい」：3期の営業利益は、どれも1,200万円から20万円以内
+  assert.ok(all.includes("1,200万円前後"));
+  for (const v of OPERATING_3) assert.ok(Math.abs(v - 1200) <= 20, `営業利益 ${v} は1,200万円前後ではない`);
+  // 社員18名のうち、職人だけの人数は決めていない
+  assert.ok(!all.includes("職人18名"));
+});
+
+test("最終クイズ：計算の問いの正解が選択肢と一致し、正解の位置がばらける", () => {
+  const quiz = FINAL_STAGE.scenes.find((s): s is QuizScene => s.kind === "quiz")!;
+  const q = (id: string) => quiz.questions.find((x) => x.id === id)!;
+  assert.equal(q("q1").options[q("q1").answer].text, `${fmt(NET_WITHOUT_LAND)}万円`);
+  assert.equal(q("q3").options[q("q3").answer].text, `${fmt(BIG_ORDER_RECEIVABLES_UP)}万円`);
+  assert.ok(q("q6").scenario!.includes(formatManYen(PROPOSED_LOW)), "q6 の「1億円なら」が伝える幅の下の端と違う");
+  for (const x of quiz.questions) assert.equal(new Set(x.options.map((o) => o.text)).size, x.options.length, `${x.id} の選択肢が重なる`);
+  assert.deepEqual(quiz.questions.map((x) => x.answer), [1, 0, 2, 3, 1, 2]);
+});
+
+test("第6章の予告・講評は、最終ステージで話すのが「値段の根拠」（手の内の幅ではない）とそろう", () => {
+  const st6 = ready.find((s) => s.id === 6) as Stage;
+  const all = [...strings(st6).map((x) => x.s), st6.clear.teaser].join(" / ");
+  assert.ok(!/値段の幅を、?3分/.test(all), "第6章に「値段の幅を3分で」が残っている");
+  assert.ok(all.includes("値段の根拠を、3分で説明しよう"));
+  assert.ok(all.includes("値段の根拠を3分で説明します"));
+});

@@ -1,5 +1,6 @@
 import type { BridgeStep, RangeRow, RatioRow } from "../../types";
 import {
+  DEAL,
   KAWASEMI_BS,
   MARKET_VALUE_47,
   RETIREMENT_OBLIGATION_47,
@@ -114,8 +115,8 @@ export const EBITDA_BOOK_47 = EBITDA_BOOK;
 export const OWNER_RULE_YEARS = V.ownerRuleYears;
 /** それを、時価純資産に税引前の正常収益力のまま当てはめると（20,000） */
 export const OWNER_RULE_PRICE = MARKET_NET_ASSETS + NORMAL_OPERATING * OWNER_RULE_YEARS;
-/** 1か月後に、あおさぎ機工から届く意向表明書の金額（最高の結末。伝える幅の中） */
-export const LOI_PRICE = 13000;
+/** 1か月後に、あおさぎ機工から届く意向表明書の金額（最高の結末。伝える幅の中。最終ステージでも使うので company.ts に置く） */
+export const LOI_PRICE = DEAL.loiPrice;
 
 // ───────── 核心④ 倍率法（類似会社比較法） ─────────
 
