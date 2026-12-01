@@ -478,3 +478,93 @@ test("第4章のクイズ：数字が正解の選択肢と一致する", () => {
   assert.ok(q2.options[q2.answer].text.startsWith(p0(cr)));
   assert.ok(q2.scenario!.includes(`流動資産 ${fmt(QUIZ_CR.currentAssets)}万円、流動負債 ${fmt(QUIZ_CR.currentLiabilities)}万円`));
 });
+
+// ───────── 第6章 ─────────
+import {
+  BOOK_NET_ASSETS,
+  EV_HIGH,
+  EV_LOW,
+  LOI_PRICE,
+  MARKET_NET_ASSETS,
+  MULTIPLE_PRICE_HIGH,
+  MULTIPLE_PRICE_LOW,
+  NENBAI_HIGH,
+  NENBAI_LOW,
+  NENBAI_MID,
+  NORMAL_NET,
+  OWNER_RULE_PRICE,
+  PROPOSED_HIGH,
+  PROPOSED_LOW,
+  QUIZ_E,
+  QUIZ_E_ANSWER,
+  QUIZ_M,
+  QUIZ_M_ANSWER,
+  TAIYAKI_PRICE,
+} from "../src/data/stages/stage6/figures.ts";
+import { MARKET_VALUE_47 } from "../src/data/company.ts";
+
+test("第6章：本文・実践・まとめ・用語集の数字が、計算と一致する", () => {
+  const st6 = ready.find((s) => s.id === 6) as Stage;
+  const all = strings(st6).map((x) => x.s).join(" / ");
+  for (const s of [
+    `**${fmt(MARKET_NET_ASSETS)}万円**`, // ドリル 10,500万円
+    `**${fmt(NENBAI_MID)}万円**`, // ドリル 14,070万円
+    `**${fmt(MULTIPLE_PRICE_HIGH)}万円**`, // ドリル 12,700万円
+    "**1,000万円**", // DCF のドリル
+    `${fmt(TAIYAKI_PRICE)}万円`, // たい焼き屋さん 210万円
+    `${fmt(NORMAL_NET)}万円`, // 1,190万円
+    formatManYen(NENBAI_LOW), // 1億2,880万円
+    formatManYen(NENBAI_HIGH), // 1億5,260万円
+    `${fmt(MULTIPLE_PRICE_LOW)}万円`, // 9,700万円
+    "1億5,000万〜1億8,000万円", // 事業の値段
+    "9,700万〜1億2,700万円", // 倍率法の幅
+    "1億〜1億5,000万円", // 伝える幅
+    `**${formatManYen(OWNER_RULE_PRICE)}**`, // 2億円（年数を取り違えると）
+    `${fmt(BOOK_NET_ASSETS + 9500)}万円`, // 場面2の電卓 19,500万円
+    formatManYen(LOI_PRICE), // 意向表明 1億3,000万円
+    `${formatManYen(OWNER_RULE_PRICE - LOI_PRICE)}も値切られた`, // 7,000万円
+    `${fmt(MARKET_VALUE_47.idleMachineBook)}万円で載っていた`, // 倉庫の機械
+    "時価純資産1億500万円", // まとめ
+    "1億2,880万〜1億5,260万円", // まとめ
+    "1億1,500万円", // 決算書のままのEBITDA × 5
+    "3,500万円も小さく",
+    "通常1年〜3年",
+    "平均3.47年",
+    "中小M&Aガイドライン（第3版）", // 参考資料2の原文で確かめた版
+    "30%程度割り引く", // 非流動性ディスカウント（参考資料2）
+    "修正簿価純資産法",
+  ]) {
+    assert.ok(all.includes(s), `第6章の本文に ${s} がない`);
+  }
+  // 事業の値段の幅（1億5,000万〜1億8,000万円）は計算と一致する
+  assert.deepEqual([EV_LOW, EV_HIGH], [15000, 18000]);
+  // 伝える幅（1億〜1億5,000万円）
+  assert.deepEqual([PROPOSED_LOW, PROPOSED_HIGH], [10000, 15000]);
+  // 「帳簿より500万円大きく」
+  assert.ok(all.includes(`${fmt(MARKET_NET_ASSETS - BOOK_NET_ASSETS)}万円大きく`));
+
+  const gl = strings(GLOSSARY).map((x) => x.s).join(" / ");
+  for (const s of [
+    "時価純資産1億500万円",
+    `${fmt(NORMAL_NET)}万円の2〜4年分`,
+    "2,380万〜4,760万円",
+    "1億2,880万〜1億5,260万円",
+    "1億5,000万〜1億8,000万円",
+    "9,700万〜1億2,700万円",
+  ]) {
+    assert.ok(gl.includes(s), `用語集（第6章）に ${s} がない`);
+  }
+});
+
+test("第6章のクイズ：1・2問目の数字が正解の選択肢と一致し、正解の位置がばらける", () => {
+  const st6 = ready.find((s) => s.id === 6) as Stage;
+  const quiz = st6.scenes.find((s): s is QuizScene => s.kind === "quiz")!;
+  const q1 = quiz.questions.find((q) => q.id === "q1")!;
+  assert.equal(q1.options[q1.answer].text, formatManYen(QUIZ_M_ANSWER));
+  assert.ok(q1.scenario!.includes(`帳簿の純資産 ${fmt(QUIZ_M.bookNet)}万円`));
+  const q2 = quiz.questions.find((q) => q.id === "q2")!;
+  assert.equal(q2.options[q2.answer].text, formatManYen(QUIZ_E_ANSWER));
+  assert.ok(q2.scenario!.includes(`借入が ${fmt(QUIZ_E.debt)}万円`));
+  for (const q of [q1, q2]) assert.equal(new Set(q.options.map((o) => o.text)).size, q.options.length, `${q.id} の選択肢が重なる`);
+  assert.deepEqual(quiz.questions.map((q) => q.answer), [2, 0, 1]);
+});

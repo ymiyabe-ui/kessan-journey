@@ -269,3 +269,100 @@ test("第1章のたとえ（たい焼き屋）も、各段が合う", () => {
   const t = computePL(TAIYAKI_PL);
   assert.deepEqual([t.gross, t.operating, t.ordinary, t.pretax, t.net], [70, 20, 18, 21, 15]);
 });
+
+// ───────── 第6章：値段をつける ─────────
+import { MARKET_VALUE_47, VALUATION_47 } from "../src/data/company.ts";
+import {
+  BOOK_NET_ASSETS,
+  DCF_EX_NOW,
+  EARNINGS_BRIDGE,
+  EV_HIGH,
+  EV_LOW,
+  GOODWILL_HIGH,
+  GOODWILL_LOW,
+  LOI_PRICE,
+  MARKET_BRIDGE,
+  MARKET_NET_ASSETS,
+  MARKET_ROWS,
+  MULTIPLE_BRIDGE,
+  MULTIPLE_PRICE_HIGH,
+  MULTIPLE_PRICE_LOW,
+  NENBAI_HIGH,
+  NENBAI_LOW,
+  NENBAI_MID,
+  NENBAI_ROWS,
+  NET_DEBT_47,
+  NORMAL_NET,
+  NORMAL_ORDINARY,
+  OWNER_RULE_PRICE,
+  PROPOSED_HIGH,
+  PROPOSED_LOW,
+  QUIZ_E_ANSWER,
+  QUIZ_M_ANSWER,
+  RANGE_ROWS,
+  TAIYAKI_PRICE,
+  TAIYAKI_SHOP,
+} from "../src/data/stages/stage6/figures.ts";
+
+const end6 = (b: { start: { value: number }; steps: { value: number }[] }) => b.steps.reduce((a, s) => a + s.value, b.start.value);
+
+test("第6章：時価純資産は、帳簿の純資産1億円から4つ直して1億500万円", () => {
+  const b = KAWASEMI_BS.第47期;
+  assert.equal(BOOK_NET_ASSETS, 10000);
+  assert.equal(MARKET_BRIDGE.start.value, BOOK_NET_ASSETS);
+  assert.equal(end6(MARKET_BRIDGE), MARKET_NET_ASSETS);
+  assert.equal(MARKET_NET_ASSETS, 10500);
+  // 使っていない機械は、建物・機械装置の内数に収まる。土地・保険は帳簿の値段から直している
+  assert.ok(MARKET_VALUE_47.idleMachineBook < b.buildingsMachinery);
+  assert.equal(MARKET_ROWS[0].values[0], b.land);
+  assert.equal(MARKET_ROWS[1].values[0], b.insuranceReserve);
+  // 2列の表の「純資産」の行は、資産の行の差と負債の行の差から計算した値と合う
+  const diff = (r: (typeof MARKET_ROWS)[number]) => (r.values[1] as number) - (r.values[0] as number);
+  const assets = MARKET_ROWS.slice(0, 3).reduce((a, r) => a + diff(r), 0);
+  const liabilities = diff(MARKET_ROWS[3]);
+  const net = MARKET_ROWS[4];
+  assert.equal(net.values[0], BOOK_NET_ASSETS);
+  assert.equal(net.values[1], BOOK_NET_ASSETS + assets - liabilities);
+});
+
+test("第6章：営業権（年買法）── 1,900 → 1,190、2〜4年分で1億2,880万〜1億5,260万円", () => {
+  assert.equal(EARNINGS_BRIDGE.start.value, NORMAL_OPERATING);
+  assert.equal(NORMAL_ORDINARY, 1700);
+  assert.equal(end6(EARNINGS_BRIDGE), NORMAL_NET);
+  assert.equal(NORMAL_NET, 1190);
+  assert.equal(NORMAL_NET, NORMAL_ORDINARY * (1 - VALUATION_47.taxRate));
+  assert.deepEqual([GOODWILL_LOW, GOODWILL_HIGH], [2380, 4760]);
+  assert.deepEqual([NENBAI_LOW, NENBAI_MID, NENBAI_HIGH], [12880, 14070, 15260]);
+  const price = NENBAI_ROWS.find((r) => r.label === "値段の目安")!;
+  assert.deepEqual(price.values, [NENBAI_LOW, NENBAI_MID, NENBAI_HIGH]);
+  // 社長の「純資産に利益の5年分」を、税引前の正常収益力のまま当てはめると、ちょうど2億円
+  assert.equal(OWNER_RULE_PRICE, 20000);
+  // 帳簿の純資産で計算すると1億9,500万円（場面2の電卓）
+  assert.equal(BOOK_NET_ASSETS + NORMAL_OPERATING * VALUATION_47.ownerRuleYears, 19500);
+});
+
+test("第6章：倍率法 ── 事業の値段1億5,000万〜1億8,000万円から、株の値段9,700万〜1億2,700万円", () => {
+  const b = KAWASEMI_BS.第47期;
+  assert.deepEqual([EV_LOW, EV_HIGH], [15000, 18000]);
+  assert.equal(NET_DEBT_47, b.shortTermDebt + b.longTermDebt - b.cash);
+  assert.equal(NET_DEBT_47, 4800);
+  assert.equal(MULTIPLE_BRIDGE.start.value, EV_LOW);
+  assert.equal(end6(MULTIPLE_BRIDGE), MULTIPLE_PRICE_LOW);
+  assert.deepEqual([MULTIPLE_PRICE_LOW, MULTIPLE_PRICE_HIGH], [9700, 12700]);
+  assert.equal(MULTIPLE_PRICE_HIGH - MULTIPLE_PRICE_LOW, EBITDA_NORMAL);
+});
+
+test("第6章：値段の幅・社長に伝える幅・意向表明・たとえ・クイズの数字", () => {
+  for (const r of RANGE_ROWS) assert.ok(r.low <= r.high, `${r.label} の幅`);
+  assert.deepEqual([PROPOSED_LOW, PROPOSED_HIGH], [10000, 15000]);
+  // 伝える幅は、どの見方の幅とも重なり、社長の2億円は幅の外
+  for (const r of RANGE_ROWS) assert.ok(r.high >= PROPOSED_LOW && r.low <= PROPOSED_HIGH, `${r.label} が伝える幅と重ならない`);
+  assert.ok(OWNER_RULE_PRICE > Math.max(...RANGE_ROWS.map((r) => r.high)));
+  assert.ok(LOI_PRICE >= PROPOSED_LOW && LOI_PRICE <= PROPOSED_HIGH);
+  assert.equal(DCF_EX_NOW, 1000);
+  assert.equal(TAIYAKI_SHOP.yataiBook, 180);
+  assert.equal(TAIYAKI_SHOP.profit, computePL(TAIYAKI_PL).operating);
+  assert.equal(TAIYAKI_PRICE, 210);
+  assert.equal(QUIZ_M_ANSWER, 5500);
+  assert.equal(QUIZ_E_ANSWER, 7000);
+});

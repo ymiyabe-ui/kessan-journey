@@ -14,20 +14,6 @@ function coming(s: Omit<Stage, "status" | "scenes" | "clear" | "termKeys">): Sta
   return { ...s, status: "coming", scenes: [], clear: placeholderClear, termKeys: [] };
 }
 
-export const stage6Coming = coming({
-  id: 6,
-  title: "値段をつける",
-  subtitle: "時価純資産＋営業権・倍率・DCF",
-  theme: "中小企業の企業価値評価",
-  icon: "🏷️",
-  accent: "#ffd67c",
-  blurb:
-    "土地の今の値段、機械の値打ち、保険の解約返戻金。B/Sを今の値段に直し、ふだん稼ぐ力の数年分を足して、かわせみ精工の値段を「幅」で出します。",
-  goals: ["時価純資産＋営業権の考え方で、値段の目安を出せる", "倍率やDCFの考え方と、値段を幅で出す理由が言える"],
-  minutes: 25,
-  termPreview: ["時価純資産", "営業権", "類似会社比較法", "DCF法"],
-});
-
 export const finalComing = coming({
   id: 7,
   title: "買い手に説明する",

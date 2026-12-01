@@ -4,10 +4,11 @@ import { stage2 } from "./stage2";
 import { stage3 } from "./stage3";
 import { stage4 } from "./stage4";
 import { stage5 } from "./stage5";
-import { finalComing, stage6Coming } from "./coming";
+import { stage6 } from "./stage6";
+import { finalComing } from "./coming";
 
 /** 6つの章。進捗率・ロックの判定は、この6章が基準。本編を書いたら stageN で差し替える */
-export const STAGES: Stage[] = [stage1, stage2, stage3, stage4, stage5, stage6Coming];
+export const STAGES: Stage[] = [stage1, stage2, stage3, stage4, stage5, stage6];
 
 export const STAGE_IDS: StageId[] = STAGES.map((s) => s.id);
 

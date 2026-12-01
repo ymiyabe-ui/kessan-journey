@@ -167,6 +167,16 @@ export interface BridgeStep {
   tag?: string;
 }
 
+/** 値段の幅の帯の1行（方法ごとの、低め〜高め）。low と high が同じなら点で出す */
+export interface RangeRow {
+  label: string;
+  /** 見出しの下に小さく出す言葉（「持っているもの ＋ 稼ぐ力の2〜4年分」など） */
+  sub?: string;
+  low: number;
+  high: number;
+  tone?: "sea" | "lantern" | "coral" | "sky";
+}
+
 /** 指標の表の1行。値は figures.ts で company.ts から計算して入れる（null は「—」） */
 export interface RatioRow {
   label: string;
@@ -216,6 +226,18 @@ export type Block =
       highlight?: string[];
       /** 内訳の一覧を出すか（既定：出す） */
       showItems?: boolean;
+      caption?: string;
+    }
+  | {
+      type: "range";
+      title?: string;
+      unit: string;
+      /** 方法ごとの幅（上から順に） */
+      rows: RangeRow[];
+      /** 縦の点線で示す目印（社長の期待など） */
+      markers?: { label: string; value: number }[];
+      /** 色の帯で示す幅（伝える幅など） */
+      band?: { label: string; low: number; high: number };
       caption?: string;
     }
   | { type: "cards"; title?: string; items: CardItem[]; caption?: string }
